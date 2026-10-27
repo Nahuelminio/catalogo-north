@@ -27,12 +27,13 @@ export default function Linktree() {
     },
   ];
 
-  // Los 12 puntos de venta activos, con los nombres que se usan de cara al
+  // Los 13 puntos de venta activos, con los nombres que se usan de cara al
   // cliente (los mismos del linktree de Instagram). Se sacaron Maluh, que
   // ahora es Fagu Drink Bar, y Brickell, que dejó de operar.
   const sucursales = [
     { icon: Store, label: "Itaembé Guazú",                  url: WA("5493764939556") },
     { icon: Store, label: "Itaembé Guazú - Fagu Drink Bar", url: WA("5493764939556") },
+    { icon: Store, label: "Itaembé Guazú - Av. Los Coatíes 6525", url: WA("5493765482067") },
     { icon: Store, label: "Santo Tomé",                     url: WA("5493764185019") },
     { icon: Store, label: "Santa Ana",                      url: WA("5493764170673") },
     { icon: Store, label: "Garupá",                         url: WA("5493764357807") },
