@@ -28,5 +28,6 @@ export const SUCURSAL_WA_LINKS = {
   "14": "https://wa.me/5493764103171",  // North Punto #9 (Chacabuco 5742)
   "15": "https://wa.me/5493764637342",  // Matti Segovia Barber
   "16": "https://wa.me/5493764905547",  // Weekend Bebidas
+  "18": "https://wa.me/5493764154667",  // Itaembe Mini
 };
 
