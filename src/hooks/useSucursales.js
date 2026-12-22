@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
-import { SUCURSAL_WA_LINKS } from "../config";
+import { SUCURSAL_INICIAL, SUCURSAL_WA_LINKS, SUCURSALES_OCULTAS } from "../config";
 
 /** Slug de una sucursal para el link fijo: "Weekend Bebidas" → "weekend-bebidas". */
 export const slugSucursal = (s = "") =>
@@ -20,7 +20,12 @@ export default function useSucursales(fija) {
   // Con sucursal fija no se arranca de la guardada: mostraría por un instante
   // el stock de otro punto mientras carga la lista.
   const [sucursalId, setSucursalIdState] = useState(
-    fija ? "" : localStorage.getItem("sucursalId") || ""
+    () => {
+      if (fija) return "";
+      const saved = localStorage.getItem("sucursalId") || "";
+      // Si la guardada es una oculta, se arranca vacío y se elige otra al cargar
+      return SUCURSALES_OCULTAS.includes(saved) ? "" : saved;
+    }
   );
   const [noEncontrada, setNoEncontrada] = useState(false);
   const [error, setError] = useState("");
@@ -30,7 +35,10 @@ export default function useSucursales(fija) {
       .get("/public/sucursales")
       .then((r) => {
         const list = Array.isArray(r.data) ? r.data : [];
-        setSucursales(list);
+        // Las ocultas no aparecen en el catálogo principal, pero su link de
+        // punto (/punto/:slug) sigue funcionando si alguien tiene el QR
+        const visibles = list.filter((x) => !SUCURSALES_OCULTAS.includes(String(x.id)));
+        setSucursales(fija ? list : visibles);
 
         if (fija) {
           const buscada = slugSucursal(fija);
@@ -53,18 +61,23 @@ export default function useSucursales(fija) {
         }
 
         const saved = localStorage.getItem("sucursalId");
-        const hasSaved = list.some((x) => String(x.id) === String(saved));
+        const hasSaved = visibles.some((x) => String(x.id) === String(saved));
+        // Primera visita: se abre en la que más variedad tiene, no en la
+        // primera por orden alfabético (que solía ser una casi vacía)
+        const inicial = visibles.find((x) => String(x.id) === SUCURSAL_INICIAL);
         const initialId = hasSaved
           ? String(saved)
-          : list[0]
-          ? String(list[0].id)
+          : inicial
+          ? String(inicial.id)
+          : visibles[0]
+          ? String(visibles[0].id)
           : "";
 
         if (initialId && initialId !== sucursalId) {
           setSucursalIdState(initialId);
           localStorage.setItem("sucursalId", initialId);
         }
-        if (!list.length) setError("No hay sucursales disponibles.");
+        if (!visibles.length) setError("No hay sucursales disponibles.");
       })
       .catch((err) =>
         setError(err.message || "No se pudieron cargar las sucursales.")

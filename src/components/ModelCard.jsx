@@ -1,7 +1,9 @@
-import React from "react";
-import { motion } from "framer-motion";
+import React, { useId, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
+import { ChevronDown, ArrowRight } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
 import ModelImage from "./ModelImage";
 import { buildWaUrl } from "../api/client";
 import {
@@ -24,10 +26,30 @@ ModelCard.propTypes = {
   sucursalId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   sucursalPhone: PropTypes.string,
   index: PropTypes.number,
+  /** Abierta sin que la toquen: cuando se busca un gusto, para ver que está. */
+  forzarAbierta: PropTypes.bool,
+  /** Texto buscado (en minúsculas): los gustos que coinciden van primero y resaltados. */
+  resaltar: PropTypes.string,
 };
 
-function ModelCard({ grupo, sucursalName, sucursalId, sucursalPhone, index = 0 }) {
+/**
+ * Tarjeta compacta: una fila con foto chica, nombre y cuántos gustos hay. Al
+ * tocarla se despliegan la descripción y los gustos, que abren WhatsApp.
+ * Antes cada modelo ocupaba casi una pantalla de celular entera.
+ */
+function ModelCard({
+  grupo,
+  sucursalName,
+  sucursalId,
+  sucursalPhone,
+  index = 0,
+  forzarAbierta = false,
+  resaltar = "",
+}) {
   const { modelo, puffs, ml, gustos } = grupo;
+  const [abiertaPorToque, setAbiertaPorToque] = useState(false);
+  const abierta = forzarAbierta || abiertaPorToque;
+  const bodyId = useId();
 
   const badgeText = puffs
     ? `${puffs.toLocaleString("es-AR")} puffs`
@@ -54,77 +76,114 @@ function ModelCard({ grupo, sucursalName, sucursalId, sucursalPhone, index = 0 }
   const canonical = getCanonical(modelo);
   const desc = getModelDesc(modelo);
   const slug = toSlug(canonical);
+  const cantidad = gustos.length;
+
+  const coincide = (g) => Boolean(resaltar) && g.gusto.toLowerCase().includes(resaltar);
+  const gustosOrdenados = resaltar
+    ? [...gustos.filter(coincide), ...gustos.filter((g) => !coincide(g))]
+    : gustos;
 
   return (
     <motion.article
-      className={`group-card${cardMods}`}
-      initial={{ opacity: 0, y: 28 }}
+      className={`group-card is-compact${cardMods}${abierta ? " is-open" : ""}`}
+      initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
-        duration: 0.38,
+        duration: 0.3,
         ease: [0.25, 0.1, 0.25, 1],
-        delay: Math.min(index * 0.07, 0.42),
+        delay: Math.min(index * 0.04, 0.3),
       }}
-      whileHover={{ y: -5, transition: { duration: 0.18, ease: "easeOut" } }}
-      whileTap={{ scale: 0.99, transition: { duration: 0.08 } }}
     >
-      <ModelImage modelo={modelo} loading="lazy" decoding="async" />
+      <h2 className="mc-heading">
+        <button
+          type="button"
+          className="mc-toggle"
+          aria-expanded={abierta}
+          aria-controls={bodyId}
+          onClick={() => setAbiertaPorToque((v) => !v)}
+        >
+          <ModelImage modelo={modelo} as="span" chica />
+          <span className="mc-info">
+            <span className="model-title" title={modelo}>
+              {modelo}
+            </span>
+            <span className="mc-meta">
+              {badgeText && <span className={badgeClass}>{badgeText}</span>}
+              <span className="mc-count">
+                {cantidad} {cantidad === 1 ? "gusto" : "gustos"}
+              </span>
+            </span>
+          </span>
+          <ChevronDown className="mc-chevron" size={20} aria-hidden="true" />
+        </button>
+      </h2>
 
-      <header className="model-head">
-        <h2 className="model-title" title={modelo}>
-          <Link
-            to={`/modelo/${slug}`}
-            state={{
-              modelo,
-              canonical,
-              puffs,
-              ml,
-              gustos,
-              sucursalId,
-              sucursalName,
-              sucursalPhone,
-            }}
-            className="plain-link"
+      <AnimatePresence initial={false}>
+        {abierta && (
+          <motion.div
+            id={bodyId}
+            className="mc-body"
+            key="body"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.25, 0.1, 0.25, 1] }}
           >
-            {modelo}
-          </Link>
-        </h2>
-        {badgeText && <span className={badgeClass}>{badgeText}</span>}
-      </header>
+            <div className="mc-body-inner">
+              {desc && <p className="model-desc">{desc}</p>}
 
-      {desc && (
-        <div className="model-desc">
-          <p>{desc}</p>
-        </div>
-      )}
+              <p className="flavors-title">
+                <FaWhatsapp aria-hidden="true" />
+                Tocá un gusto para pedirlo por WhatsApp
+              </p>
+              <ul className="flavor-list">
+                {gustosOrdenados.map((g) => {
+                  const href = buildWaUrl({
+                    modelo,
+                    gusto: g.gusto,
+                    puffs,
+                    sucursal: sucursalName,
+                    sucursalId,
+                    phone: sucursalPhone,
+                  });
+                  return (
+                    <li className="flavor-item" key={g.id}>
+                      <a
+                        className={`flavor-link${coincide(g) ? " is-match" : ""}`}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Pedir ${modelo} ${g.gusto} por WhatsApp`}
+                      >
+                        <FaWhatsapp className="flavor-wa" aria-hidden="true" />
+                        {g.gusto}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
 
-      <div className="flavors-block">
-        <p className="flavors-title">Gustos disponibles</p>
-        <ul className="flavor-list">
-          {gustos.map((g) => {
-            const href = buildWaUrl({
-              modelo,
-              gusto: g.gusto,
-              puffs,
-              sucursal: sucursalName,
-              sucursalId,
-              phone: sucursalPhone,
-            });
-            return (
-              <li className="flavor-item" key={g.id}>
-                <a
-                  className="flavor-link"
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {g.gusto}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+              <Link
+                to={`/modelo/${slug}`}
+                state={{
+                  modelo,
+                  canonical,
+                  puffs,
+                  ml,
+                  gustos,
+                  sucursalId,
+                  sucursalName,
+                  sucursalPhone,
+                }}
+                className="mc-detail-link"
+              >
+                Ver ficha del modelo
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.article>
   );
 }

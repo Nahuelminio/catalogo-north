@@ -9,6 +9,14 @@ export const WA_PHONE = (
   process.env.REACT_APP_WA_PHONE || "5493764202408"
 ).replace(/[^\d]/g, "");
 
+// Sucursales que no se muestran en el catálogo principal por ahora
+// (4 = Villa Cabello, 13 = Zoe Tec). Para volver a mostrarlas, sacarlas de acá.
+export const SUCURSALES_OCULTAS = ["4", "13"];
+
+// Sucursal con la que se abre el catálogo la primera vez que alguien entra
+// (después se recuerda la que eligió). 7 = North Central, la de más variedad.
+export const SUCURSAL_INICIAL = "7";
+
 // Links de WhatsApp por sucursal — número directo con mensaje pre-llenado.
 // Formato: wa.me/NÚMERO (solo dígitos, con código de país).
 export const SUCURSAL_WA_LINKS = {
@@ -31,3 +39,22 @@ export const SUCURSAL_WA_LINKS = {
   "18": "https://wa.me/5493764154667",  // Itaembe Mini
 };
 
+// Ubicación de cada sucursal, para ordenarlas por cercanía cuando el cliente
+// comparte su ubicación. Las que no están acá se muestran al final, sin
+// distancia. Las de localidades y barrios usan el centro del lugar (alcanza
+// para saber cuál queda más cerca); las de Posadas centro van con la
+// dirección exacta cuando la tengamos.
+export const SUCURSAL_COORDS = {
+  "1":  { lat: -27.4057, lng: -55.9927 }, // Itaembé Guazú (barrio)
+  "10": { lat: -27.4057, lng: -55.9927 }, // Fagu Drink Bar (dentro de Itaembé Guazú)
+  "17": { lat: -27.4055, lng: -55.9961 }, // Itaembé Guazú Punto 2 (Av. Los Coatíes)
+  "18": { lat: -27.4117, lng: -55.9563 }, // Itaembé Miní (barrio)
+  "11": { lat: -27.4786, lng: -55.8333 }, // Garupá (localidad)
+  "5":  { lat: -27.3697, lng: -55.5810 }, // Santa Ana (localidad)
+  "2":  { lat: -28.5568, lng: -56.0540 }, // Santo Tomé, Corrientes (localidad)
+  "7":  { lat: -27.3617, lng: -55.9050 }, // North Central: Brasil 2951, entre Av. Lavalle y Derqui
+  "16": { lat: -27.3693, lng: -55.8960 }, // Weekend Bebidas: San Lorenzo 2079 (Google Maps)
+  "14": { lat: -27.3838, lng: -55.9345 }, // North Punto #9: Av. Chacabuco 5742
+  "3":  { lat: -27.3784, lng: -55.9221 }, // North Shop: Av. Almirante Brown y Las Heras
+  "15": { lat: -27.3584, lng: -55.9191 }, // Matti Segovia Barber: Av. Urquiza y Av. Las Heras
+};

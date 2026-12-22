@@ -542,3 +542,234 @@ main.catalogo {
   gap: 6px;
   font-size: 13px;
 }
+
+/* ====== Chip de sucursal sin stock ====== */
+/* No se usa opacity: la animación de entrada de los chips la pisa */
+.chip.is-empty {
+  color: var(--mut);
+  border-style: dashed;
+  background: transparent;
+}
+.chip.is-empty.is-active { color: var(--ink); }
+
+/* ====== Tarjeta compacta (catálogo principal) ======
+   Una fila con foto chica, nombre y cantidad de gustos; al tocarla se
+   despliegan los gustos. Solo la usa ModelCard: el catálogo central sigue
+   con la tarjeta grande (ModelCardPedido). */
+.group-card.is-compact {
+  display: block;
+  padding: 0;
+  margin: 0 0 10px;
+  overflow: hidden;
+}
+.group-card.is-compact.is-open {
+  border-color: rgba(239, 68, 68, 0.28);
+}
+.group-card.is-compact.is-open::before { opacity: 0.7; }
+
+.mc-heading { margin: 0; font-size: inherit; font-weight: inherit; }
+
+.mc-toggle {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+  min-height: 84px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mc-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--radius);
+}
+
+.group-card.is-compact .model-media {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  display: block;
+}
+
+.mc-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.group-card.is-compact .model-title {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.group-card.is-compact .badge {
+  font-size: 11px;
+  padding: 3px 8px;
+}
+.mc-count {
+  font-size: 12px;
+  color: var(--mut);
+}
+
+.mc-chevron {
+  flex-shrink: 0;
+  color: var(--mut);
+  transition: transform 0.2s, color 0.2s;
+}
+.is-open .mc-chevron {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+
+.mc-body { overflow: hidden; }
+.mc-body-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 10px;
+  padding: 12px 4px 14px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+}
+.group-card.is-compact .model-desc {
+  margin: 0;
+  color: #cfcfcf;
+}
+.group-card.is-compact .flavors-title {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  gap: 6px;
+}
+.group-card.is-compact .flavors-title svg { color: #25d366; flex-shrink: 0; }
+.group-card.is-compact .flavor-link { gap: 7px; }
+.flavor-wa {
+  color: #25d366;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.group-card.is-compact .flavor-link:hover {
+  border-color: rgba(37, 211, 102, 0.6);
+  background: rgba(37, 211, 102, 0.08);
+}
+
+.mc-detail-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut) !important;
+  transition: color 0.2s;
+}
+.mc-detail-link:hover { color: var(--ink) !important; }
+
+/* Esqueleto en forma de fila */
+.sk-card.sk-compact {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  min-height: 84px;
+  margin: 0 0 10px;
+}
+.sk-compact .sk-thumb {
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  flex-shrink: 0;
+  border-radius: 12px;
+}
+.sk-compact .sk-lines { flex: 1; }
+.sk-compact .sk-lines .sk:last-child { margin: 0; }
+
+/* En pantallas anchas, dos columnas */
+@media (min-width: 900px) {
+  .mc-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 12px;
+    align-items: start;
+  }
+}
+
+/* Gusto que coincide con lo que se buscó */
+.group-card.is-compact .flavor-link.is-match {
+  border-color: rgba(37, 211, 102, 0.7);
+  background: rgba(37, 211, 102, 0.12);
+  font-weight: 600;
+}
+
+/* ====== Sucursales más cercanas ====== */
+.cerca-wrap { margin: 0 0 4px; }
+.cerca-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.cerca-btn:hover { background: rgba(239, 68, 68, 0.18); border-color: var(--accent); }
+.cerca-btn:disabled { cursor: progress; opacity: 0.8; }
+.cerca-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cerca-btn svg { color: var(--accent); flex-shrink: 0; }
+.cerca-spin { animation: cerca-giro 0.9s linear infinite; }
+@keyframes cerca-giro { to { transform: rotate(360deg); } }
+
+.cerca-nota {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--mut);
+  line-height: 1.4;
+}
+.cerca-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.cerca-info svg { color: var(--accent); flex-shrink: 0; }
+.cerca-info strong { color: var(--ink); }
+
+.chip-km {
+  margin-left: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mut);
+}
