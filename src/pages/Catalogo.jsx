@@ -1,17 +1,22 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import "../css/Catalogo.css";
 import "../css/Shishas.css";
 import ToolbarChips from "../components/ToolbarChips";
 import ModelCard from "../components/ModelCard";
+import OtrasSucursales from "../components/OtrasSucursales";
+import FiltrosChips from "../components/FiltrosChips";
+import PedidoBarra from "../components/PedidoBarra";
 import SkeletonCard from "../components/SkeletonCard";
 import SearchBar from "../components/SearchBar";
 import AvisoEventos from "../components/AvisoEventos";
 import ProgressBar from "../components/ProgressBar";
 import useSucursales from "../hooks/useSucursales";
 import useProductos from "../hooks/useProductos";
-import useSucursalesSinStock from "../hooks/useSucursalesSinStock";
+import useStockGlobal from "../hooks/useStockGlobal";
+import { buildPedidoUrl } from "../api/client";
+import { categoriaGrupo } from "../utils/model";
 import useCercania, { distanciaKm } from "../hooks/useCercania";
 import CercaniaBoton from "../components/CercaniaBoton";
 import { SUCURSAL_COORDS } from "../config";
@@ -42,8 +47,10 @@ export default function Catalogo({ fija }) {
         : "The North Shop — Catálogo de pods";
   }, [fija, sucursalName]);
   const { grupos, loading, errorMsg } = useProductos(sucursalId);
-  // En el link de un punto no hay fila de sucursales: no hace falta revisarlas
-  const sinStock = useSucursalesSinStock(sucursales, !fija);
+  // Stock de todas las sucursales: apaga las vacías y dice dónde más hay algo.
+  // En el link de un punto no se manda a otros locales: no hace falta.
+  const stock = useStockGlobal(sucursales, !fija);
+  const sinStock = stock.sinStock;
 
   // Ordenar por cercanía si el cliente comparte su ubicación
   const cercania = useCercania();
@@ -80,19 +87,116 @@ export default function Catalogo({ fija }) {
   }, [fija, cercania.pedidaPorToque, masCercanaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [query, setQuery] = useState("");
+  const [filtro, setFiltro] = useState("todos");
+  // Al cambiar de sucursal desde "¿dónde hay?" se conserva lo que buscaba
+  const mantenerBusqueda = useRef(false);
 
-  // Reset query when branch changes
-  useEffect(() => { setQuery(""); }, [sucursalId]);
+  useEffect(() => {
+    if (mantenerBusqueda.current) mantenerBusqueda.current = false;
+    else setQuery("");
+  }, [sucursalId]);
+
+  const irA = useCallback(
+    (id) => {
+      mantenerBusqueda.current = true;
+      setSucursalId(id);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [setSucursalId]
+  );
+
+  // Cantidad de modelos por categoría, para los filtros rápidos
+  const conteoCategorias = useMemo(() => {
+    const m = new Map();
+    for (const g of grupos) {
+      const c = categoriaGrupo(g);
+      m.set(c, (m.get(c) || 0) + 1);
+    }
+    return m;
+  }, [grupos]);
+
+  // Si en la nueva sucursal no hay de ese tipo, se vuelve a "Todos"
+  useEffect(() => {
+    if (filtro !== "todos" && grupos.length && !conteoCategorias.get(filtro)) setFiltro("todos");
+  }, [conteoCategorias, filtro, grupos.length]);
 
   const q = query.trim().toLowerCase();
   const filtered = useMemo(() => {
-    if (!q) return grupos;
     return grupos.filter(
       (g) =>
-        g.modelo.toLowerCase().includes(q) ||
-        g.gustos?.some((gust) => gust.gusto.toLowerCase().includes(q))
+        (filtro === "todos" || categoriaGrupo(g) === filtro) &&
+        (!q ||
+          g.modelo.toLowerCase().includes(q) ||
+          g.gustos?.some((gust) => gust.gusto.toLowerCase().includes(q)))
     );
-  }, [grupos, q]);
+  }, [grupos, q, filtro]);
+
+  // Otras sucursales (ids) → [{ id, nombre, km }] sin la actual ni las
+  // vacías, de la más cercana a la más lejana (o por nombre si no hay ubicación)
+  const aSucursales = useCallback(
+    (ids) =>
+      ids
+        .filter((id) => id !== String(sucursalId))
+        .map((id) => {
+          const s = sucursales.find((x) => String(x.id) === id);
+          return s ? { id, nombre: s.nombre, km: distancias.get(id) } : null;
+        })
+        .filter(Boolean)
+        .sort(
+          (a, b) =>
+            (a.km ?? Infinity) - (b.km ?? Infinity) || a.nombre.localeCompare(b.nombre)
+        ),
+    [sucursales, sucursalId, distancias]
+  );
+
+  // Sin resultados acá: en qué otras sucursales sí hay lo que busca
+  const dondeHayBusqueda = useMemo(
+    () => (q && stock.listo ? aSucursales([...stock.buscar(q).keys()]) : []),
+    [q, stock, aSucursales]
+  );
+
+  // Sucursal vacía: las que sí tienen stock
+  const conStock = useMemo(
+    () =>
+      stock.listo
+        ? aSucursales(sucursales.map((s) => String(s.id)).filter((id) => !sinStock.has(id)))
+        : [],
+    [stock.listo, sucursales, sinStock, aSucursales]
+  );
+
+  // ====== Pedido: varios gustos en un solo mensaje de WhatsApp ======
+  // Es por sucursal (cada una tiene su número), así que se vacía al cambiar
+  const [pedido, setPedido] = useState([]);
+  useEffect(() => { setPedido([]); }, [sucursalId]);
+
+  const elegidos = useMemo(() => new Set(pedido.map((i) => i.clave)), [pedido]);
+
+  const toggleGusto = useCallback((item) => {
+    setPedido((p) =>
+      p.some((i) => i.clave === item.clave)
+        ? p.filter((i) => i.clave !== item.clave)
+        : [...p, { ...item, cant: 1 }]
+    );
+  }, []);
+
+  const cambiarCantidad = useCallback((clave, cant) => {
+    setPedido((p) =>
+      cant <= 0 ? p.filter((i) => i.clave !== clave) : p.map((i) => (i.clave === clave ? { ...i, cant } : i))
+    );
+  }, []);
+
+  const urlPedido = useMemo(
+    () =>
+      pedido.length
+        ? buildPedidoUrl({
+            items: pedido,
+            sucursal: sucursalName,
+            sucursalId,
+            phone: sucursalPhone,
+          })
+        : "",
+    [pedido, sucursalName, sucursalId, sucursalPhone]
+  );
 
   // Si lo que se buscó es un gusto, la tarjeta se abre sola para mostrarlo
   const coincideGusto = (g) =>
@@ -147,7 +251,10 @@ export default function Catalogo({ fija }) {
         )}
 
         {sucursalId && !loading && grupos.length > 0 && (
-          <SearchBar value={query} onChange={setQuery} />
+          <>
+            <SearchBar value={query} onChange={setQuery} />
+            <FiltrosChips conteo={conteoCategorias} valor={filtro} onCambiar={setFiltro} />
+          </>
         )}
 
         {(sucError || errorMsg) && (
@@ -190,7 +297,23 @@ export default function Catalogo({ fija }) {
               transition={{ duration: 0.25 }}
             >
               <span className="no-results-icon">🔍</span>
-              <p>Sin resultados para <strong>"{query}"</strong></p>
+              <p>
+                {filtro !== "todos" ? "Con ese filtro no hay" : "No hay"} resultados para{" "}
+                <strong>"{query}"</strong>
+                {sucursalName ? ` en ${sucursalName}` : ""}.
+              </p>
+              {filtro !== "todos" && (
+                <button type="button" className="link-btn" onClick={() => setFiltro("todos")}>
+                  Buscar en todos los tipos
+                </button>
+              )}
+              {!fija && (
+                <OtrasSucursales
+                  sucursales={dondeHayBusqueda}
+                  onElegir={irA}
+                  titulo="Pero hay en:"
+                />
+              )}
             </motion.div>
           ) : grupos.length === 0 ? (
             <motion.div
@@ -201,6 +324,13 @@ export default function Catalogo({ fija }) {
             >
               <span className="no-results-icon">📦</span>
               <p>Sin stock en esta sucursal por el momento.</p>
+              {!fija && (
+                <OtrasSucursales
+                  sucursales={conStock}
+                  onElegir={irA}
+                  titulo="Mirá en otra sucursal:"
+                />
+              )}
             </motion.div>
           ) : (
             <motion.section
@@ -221,12 +351,24 @@ export default function Catalogo({ fija }) {
                   index={i}
                   forzarAbierta={coincideGusto(g)}
                   resaltar={q}
+                  elegidos={elegidos}
+                  onToggleGusto={toggleGusto}
+                  tambienEn={fija ? undefined : aSucursales(stock.dondeModelo(g.modelo))}
+                  onIrA={irA}
                 />
               ))}
             </motion.section>
           )}
         </AnimatePresence>
       </div>
+
+      <PedidoBarra
+        items={pedido}
+        sucursalName={sucursalName}
+        urlWhatsApp={urlPedido}
+        onCantidad={cambiarCantidad}
+        onVaciar={() => setPedido([])}
+      />
 
       {/* La carta del bar vive en su propia página, para poder pegar el QR
           en las mesas; acá va el acceso desde el catálogo principal. */}

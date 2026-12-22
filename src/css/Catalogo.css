@@ -894,3 +894,258 @@ main.catalogo {
   font-weight: 600;
 }
 .cerca-modal-no:hover { color: var(--ink); }
+
+/* ====== Gustos como botones (se suman al pedido) ====== */
+button.flavor-link {
+  appearance: none;
+  font: inherit;
+  font-size: 13px;
+  gap: 6px;
+  cursor: pointer;
+}
+.flavor-ico { flex-shrink: 0; color: var(--mut); }
+.group-card.is-compact .flavor-link.is-elegido {
+  border-color: #25d366;
+  background: rgba(37, 211, 102, 0.16);
+  font-weight: 600;
+}
+.flavor-link.is-elegido .flavor-ico { color: #25d366; }
+.flavor-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ====== Otras sucursales donde hay ====== */
+.otras-suc { margin: 2px 0 0; }
+.otras-suc-titulo {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--mut);
+}
+.no-results .otras-suc { margin-top: 10px; }
+.no-results .otras-suc-titulo { font-size: 13px; }
+.otras-suc-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.no-results .otras-suc-lista { justify-content: center; }
+.otras-suc-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.otras-suc-chip:hover { background: rgba(239, 68, 68, 0.16); border-color: var(--accent); }
+.otras-suc-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.link-btn {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 4px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ====== Filtros rápidos ====== */
+.filtros {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 0 14px;
+  padding: 2px 0;
+}
+.filtros::-webkit-scrollbar { display: none; }
+.filtro {
+  appearance: none;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mut);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.filtro:hover { color: var(--ink); border-color: rgba(255, 255, 255, 0.2); }
+.filtro.is-active {
+  color: var(--ink);
+  font-weight: 600;
+  border-color: var(--ink);
+  background: rgba(255, 255, 255, 0.08);
+}
+.filtro:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ====== Barra del pedido ====== */
+body.con-pedido .wa-float-wrap { display: none; }
+body.con-pedido main.catalogo { padding-bottom: 96px; }
+
+.pedido {
+  position: fixed;
+  /* Centrada sin transform: la animación de entrada usa transform y lo pisaría */
+  left: 10px;
+  right: 10px;
+  bottom: calc(12px + var(--safe-bottom));
+  margin: 0 auto;
+  max-width: 560px;
+  z-index: 900;
+  background: #161618;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.pedido-barra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+.pedido-ver {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 10px;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pedido-ver:hover { background: rgba(255, 255, 255, 0.05); }
+.pedido-ver span { display: flex; flex-direction: column; line-height: 1.2; }
+.pedido-ver strong { font-size: 15px; }
+.pedido-ver small { font-size: 12px; color: var(--mut); }
+.pedido-ver svg { color: var(--accent); flex-shrink: 0; }
+.pedido-enviar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #fff !important;
+  background: #1fa855;
+  border-radius: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+.pedido-enviar:hover { background: #188f47; }
+
+.pedido-detalle { overflow: hidden; }
+.pedido-detalle-inner {
+  max-height: min(55vh, 420px);
+  overflow-y: auto;
+  padding: 12px 14px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.pedido-detalle-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.pedido-detalle-head p { margin: 0; font-size: 14px; color: var(--mut); }
+.pedido-detalle-head strong { color: var(--ink); }
+.pedido-icono {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: var(--mut);
+  cursor: pointer;
+}
+.pedido-icono:hover { background: rgba(255, 255, 255, 0.08); color: var(--ink); }
+.pedido-lista { list-style: none; margin: 0; padding: 0; }
+.pedido-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px dashed rgba(255, 255, 255, 0.07);
+}
+.pedido-item:first-child { border-top: 0; }
+.pedido-item-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pedido-item-gusto { font-size: 14px; font-weight: 600; }
+.pedido-item-modelo {
+  font-size: 12px;
+  color: var(--mut);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pedido-cant {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.pedido-cant button {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+.pedido-cant button:hover { color: var(--accent); }
+.pedido-cant span { min-width: 18px; text-align: center; font-weight: 700; font-size: 14px; }
+.pedido-vaciar {
+  appearance: none;
+  margin: 6px 0 8px;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--mut);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pedido-vaciar:hover { color: var(--ink); }
+
+@media (max-width: 380px) {
+  .pedido-enviar { padding: 0 12px; font-size: 13.5px; }
+}

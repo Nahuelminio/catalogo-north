@@ -2,10 +2,10 @@ import React, { useId, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
-import { ChevronDown, ArrowRight } from "lucide-react";
+import { ChevronDown, ArrowRight, Check, Plus } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import ModelImage from "./ModelImage";
-import { buildWaUrl } from "../api/client";
+import OtrasSucursales from "./OtrasSucursales";
 import {
   getCanonical,
   getModelDesc,
@@ -30,11 +30,21 @@ ModelCard.propTypes = {
   forzarAbierta: PropTypes.bool,
   /** Texto buscado (en minúsculas): los gustos que coinciden van primero y resaltados. */
   resaltar: PropTypes.string,
+  /** Claves ("modelo|gusto") que ya están en el pedido. */
+  elegidos: PropTypes.instanceOf(Set),
+  /** Suma o saca un gusto del pedido: recibe { clave, modelo, gusto, puffs }. */
+  onToggleGusto: PropTypes.func,
+  /** Otras sucursales donde hay este modelo: [{ id, nombre, km? }]. */
+  tambienEn: PropTypes.array,
+  onIrA: PropTypes.func,
 };
+
+export const claveGusto = (modelo, gusto) => `${modelo}|${gusto}`;
 
 /**
  * Tarjeta compacta: una fila con foto chica, nombre y cuántos gustos hay. Al
- * tocarla se despliegan la descripción y los gustos, que abren WhatsApp.
+ * tocarla se despliegan la descripción y los gustos: cada gusto se suma al
+ * pedido, que se manda junto por WhatsApp desde la barra de abajo.
  * Antes cada modelo ocupaba casi una pantalla de celular entera.
  */
 function ModelCard({
@@ -45,6 +55,10 @@ function ModelCard({
   index = 0,
   forzarAbierta = false,
   resaltar = "",
+  elegidos,
+  onToggleGusto,
+  tambienEn = [],
+  onIrA,
 }) {
   const { modelo, puffs, ml, gustos } = grupo;
   const [abiertaPorToque, setAbiertaPorToque] = useState(false);
@@ -134,33 +148,41 @@ function ModelCard({
 
               <p className="flavors-title">
                 <FaWhatsapp aria-hidden="true" />
-                Tocá un gusto para pedirlo por WhatsApp
+                Elegí los gustos y pedilos por WhatsApp
               </p>
               <ul className="flavor-list">
                 {gustosOrdenados.map((g) => {
-                  const href = buildWaUrl({
-                    modelo,
-                    gusto: g.gusto,
-                    puffs,
-                    sucursal: sucursalName,
-                    sucursalId,
-                    phone: sucursalPhone,
-                  });
+                  const clave = claveGusto(modelo, g.gusto);
+                  const elegido = Boolean(elegidos?.has(clave));
                   return (
                     <li className="flavor-item" key={g.id}>
-                      <a
-                        className={`flavor-link${coincide(g) ? " is-match" : ""}`}
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Pedir ${modelo} ${g.gusto} por WhatsApp`}
+                      <button
+                        type="button"
+                        className={`flavor-link${coincide(g) ? " is-match" : ""}${
+                          elegido ? " is-elegido" : ""
+                        }`}
+                        aria-pressed={elegido}
+                        onClick={() =>
+                          onToggleGusto?.({ clave, modelo, gusto: g.gusto, puffs })
+                        }
                       >
+                        {elegido ? (
+                          <Check size={15} className="flavor-ico" aria-hidden="true" />
+                        ) : (
+                          <Plus size={15} className="flavor-ico" aria-hidden="true" />
+                        )}
                         {g.gusto}
-                      </a>
+                      </button>
                     </li>
                   );
                 })}
               </ul>
+
+              <OtrasSucursales
+                sucursales={tambienEn}
+                onElegir={onIrA}
+                titulo="También hay en:"
+              />
 
               <Link
                 to={`/modelo/${slug}`}

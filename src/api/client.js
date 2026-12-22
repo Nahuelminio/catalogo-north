@@ -53,3 +53,33 @@ export function buildWaUrl({ modelo, gusto, puffs, sucursal, sucursalId, phone }
   const waPhone = phone ? String(phone).replace(/[^\d]/g, "") : WA_PHONE;
   return `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`;
 }
+
+/** Número de WhatsApp de una sucursal (solo dígitos), o null si su link no es wa.me. */
+function numeroSucursal(sucursalId, phone) {
+  const mapped = sucursalId != null ? SUCURSAL_WA_LINKS[String(sucursalId)] : null;
+  if (mapped) {
+    const m = mapped.match(/wa\.me\/(\d+)/);
+    return m ? m[1] : null;
+  }
+  return phone ? String(phone).replace(/[^\d]/g, "") : WA_PHONE;
+}
+
+/**
+ * Link de WhatsApp con varios gustos en un solo mensaje.
+ * @param {{ items: {modelo:string, gusto:string, puffs?:number, cant:number}[],
+ *           sucursal?: string, sucursalId?: string|number, phone?: string }} p
+ */
+export function buildPedidoUrl({ items, sucursal, sucursalId, phone }) {
+  const lineas = items.map((i) => {
+    const puffs = i.puffs ? ` ${i.puffs.toLocaleString("es-AR")} puffs` : "";
+    return `• ${i.cant} x ${i.modelo}${puffs} - ${i.gusto}`;
+  });
+  const text =
+    `Hola! Vi el catálogo online y quiero pedir` +
+    (sucursal ? ` en ${sucursal}` : "") +
+    `:\n${lineas.join("\n")}\n¿Tienen stock?`;
+
+  const numero = numeroSucursal(sucursalId, phone);
+  if (!numero) return SUCURSAL_WA_LINKS[String(sucursalId)]; // link corto: sin mensaje
+  return `https://wa.me/${numero}?text=${encodeURIComponent(text)}`;
+}

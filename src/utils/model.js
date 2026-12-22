@@ -55,3 +55,25 @@ export const isAccesorioModelo = (modelo = "") =>
   /bateri(a|á)|battery|cargador|charger|mod\b|box\s*mod|dispositivo|kit\b|accesori/i.test(
     modelo,
   );
+
+/**
+ * Categoría de un modelo para los filtros rápidos del catálogo.
+ * @returns {"liquido"|"accesorio"|"p20"|"p40"|"p40mas"|"otro"}
+ */
+export function categoriaGrupo({ modelo, puffs, ml }) {
+  if (ml) return "liquido";
+  if (isAccesorioModelo(modelo)) return "accesorio";
+  if (!puffs) return "otro";
+  if (puffs <= 20000) return "p20";
+  if (puffs <= 40000) return "p40";
+  return "p40mas";
+}
+
+export const FILTROS = [
+  { id: "todos",     label: "Todos" },
+  { id: "p20",       label: "Hasta 20k puffs" },
+  { id: "p40",       label: "20k a 40k" },
+  { id: "p40mas",    label: "Más de 40k" },
+  { id: "liquido",   label: "Líquidos" },
+  { id: "accesorio", label: "Accesorios" },
+];
