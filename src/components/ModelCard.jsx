@@ -155,7 +155,6 @@ function ModelCard({
                         rel="noopener noreferrer"
                         aria-label={`Pedir ${modelo} ${g.gusto} por WhatsApp`}
                       >
-                        <FaWhatsapp className="flavor-wa" aria-hidden="true" />
                         {g.gusto}
                       </a>
                     </li>

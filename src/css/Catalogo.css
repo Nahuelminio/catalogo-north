@@ -662,12 +662,6 @@ main.catalogo {
   gap: 6px;
 }
 .group-card.is-compact .flavors-title svg { color: #25d366; flex-shrink: 0; }
-.group-card.is-compact .flavor-link { gap: 7px; }
-.flavor-wa {
-  color: #25d366;
-  font-size: 15px;
-  flex-shrink: 0;
-}
 .group-card.is-compact .flavor-link:hover {
   border-color: rgba(37, 211, 102, 0.6);
   background: rgba(37, 211, 102, 0.08);
