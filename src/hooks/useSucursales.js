@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
-import { SUCURSAL_INICIAL, SUCURSAL_WA_LINKS, SUCURSALES_OCULTAS } from "../config";
+import { SUCURSAL_INICIAL, SUCURSAL_NOMBRES, SUCURSAL_WA_LINKS, SUCURSALES_OCULTAS } from "../config";
 
 /** Slug de una sucursal para el link fijo: "Weekend Bebidas" → "weekend-bebidas". */
 export const slugSucursal = (s = "") =>
@@ -12,11 +12,23 @@ export const slugSucursal = (s = "") =>
     .replace(/^-+|-+$/g, "");
 
 /**
+ * Aplica los nombres de SUCURSAL_NOMBRES. El apodo del sistema se guarda en
+ * apodo_sistema para que los links de QR viejos (/punto/north-shop) sigan andando.
+ */
+export const conNombreCatalogo = (x) => {
+  const nombre = SUCURSAL_NOMBRES[String(x.id)];
+  return nombre ? { ...x, apodo_sistema: x.apodo, apodo: nombre, nombre } : x;
+};
+
+/**
  * @param {string} [fija] Slug o id de una sucursal. Si viene, el catálogo queda
  *   clavado en esa (el link del QR de cada punto) y no se ofrece cambiarla.
  */
+// Lista ya cargada (catálogo principal), para mostrarla al instante al volver
+let enMemoria = null;
+
 export default function useSucursales(fija) {
-  const [sucursales, setSucursales] = useState([]);
+  const [sucursales, setSucursales] = useState(() => (!fija && enMemoria) || []);
   // Con sucursal fija no se arranca de la guardada: mostraría por un instante
   // el stock de otro punto mientras carga la lista.
   const [sucursalId, setSucursalIdState] = useState(
@@ -34,18 +46,24 @@ export default function useSucursales(fija) {
     api
       .get("/public/sucursales")
       .then((r) => {
-        const list = Array.isArray(r.data) ? r.data : [];
+        const list = (Array.isArray(r.data) ? r.data : [])
+          .map(conNombreCatalogo)
+          // por nombre (con los renombres ya puestos): #2 antes que #9
+          .sort((a, b) =>
+            String(a.apodo || a.nombre).localeCompare(String(b.apodo || b.nombre), "es", { numeric: true })
+          );
         // Las ocultas no aparecen en el catálogo principal, pero su link de
         // punto (/punto/:slug) sigue funcionando si alguien tiene el QR
         const visibles = list.filter((x) => !SUCURSALES_OCULTAS.includes(String(x.id)));
         setSucursales(fija ? list : visibles);
+        if (!fija) enMemoria = visibles;
 
         if (fija) {
           const buscada = slugSucursal(fija);
           const s = list.find(
             (x) =>
               String(x.id) === String(fija) ||
-              [x.nombre_real, x.apodo, x.nombre].some(
+              [x.nombre_real, x.apodo, x.nombre, x.apodo_sistema].some(
                 (n) => n && slugSucursal(n) === buscada
               )
           );

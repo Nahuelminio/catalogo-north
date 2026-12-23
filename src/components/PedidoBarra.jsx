@@ -45,7 +45,7 @@ export default function PedidoBarra({ items, sucursalName, urlWhatsApp, onCantid
     return () => document.removeEventListener("keydown", esc);
   }, [abierto]);
 
-  const texto = `${unidades} ${unidades === 1 ? "gusto" : "gustos"}`;
+  const texto = `${unidades} ${unidades === 1 ? "producto" : "productos"}`;
 
   return (
     <AnimatePresence>

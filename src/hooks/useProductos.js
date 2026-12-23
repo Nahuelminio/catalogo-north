@@ -2,10 +2,20 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import { extractMl, extractPuffs, splitModeloGusto } from "../utils/model";
 
+// Lo último que llegó de cada sucursal, en memoria: al volver de la ficha de
+// un modelo (o cambiar a una sucursal ya vista) se muestra al instante y se
+// actualiza por detrás
+const enMemoria = new Map();
+
 export default function useProductos(sucursalId) {
-  const [productos, setProductos] = useState([]);
+  const [productos, setProductos] = useState(() => enMemoria.get(String(sucursalId)) || []);
   const [loading,   setLoading]   = useState(false);
   const [errorMsg,  setErrorMsg]  = useState("");
+  // Sucursal cuyos productos ya llegaron (o fallaron): sirve para saber que
+  // terminó la carga, aunque la sucursal no tenga nada
+  const [cargadoId, setCargadoId] = useState(() =>
+    enMemoria.has(String(sucursalId)) ? sucursalId : null
+  );
 
   const fetchData = (sucursalId, signal, isRefresh = false) => {
     if (!isRefresh) setLoading(true);
@@ -14,12 +24,21 @@ export default function useProductos(sucursalId) {
         params: { sucursal_id: sucursalId, inStock: 1 },
         signal,
       })
-      .then((r) => setProductos(Array.isArray(r.data) ? r.data : []))
+      .then((r) => {
+        if (signal.aborted) return;
+        const lista = Array.isArray(r.data) ? r.data : [];
+        enMemoria.set(String(sucursalId), lista);
+        setProductos(lista);
+      })
       .catch((err) => {
         if (err.code !== "ERR_CANCELED" && err.name !== "CanceledError")
           setErrorMsg(err.message || "No se pudo cargar el catálogo.");
       })
-      .finally(() => { if (!isRefresh) setLoading(false); });
+      .finally(() => {
+        if (signal.aborted) return;
+        if (!isRefresh) setLoading(false);
+        setCargadoId(sucursalId);
+      });
   };
 
   useEffect(() => {
@@ -27,13 +46,21 @@ export default function useProductos(sucursalId) {
 
     const controller = new AbortController();
     setErrorMsg("");
-    setProductos([]);
-    fetchData(sucursalId, controller.signal);
+    const guardados = enMemoria.get(String(sucursalId));
+    if (guardados) {
+      // Ya la vimos: se muestra enseguida y se refresca sin esqueletos
+      setProductos(guardados);
+      setCargadoId(sucursalId);
+      fetchData(sucursalId, controller.signal, true);
+    } else {
+      setProductos([]);
+      fetchData(sucursalId, controller.signal);
+    }
 
-    // Auto-refresh silencioso cada 3 minutos
+    // Auto-refresh silencioso cada 3 minutos. Usa el mismo controller: si se
+    // cambia de sucursal, un refresco en vuelo no pisa la lista nueva
     const interval = setInterval(() => {
-      const ctrl = new AbortController();
-      fetchData(sucursalId, ctrl.signal, true);
+      fetchData(sucursalId, controller.signal, true);
     }, 3 * 60 * 1000);
 
     return () => {
@@ -69,5 +96,5 @@ export default function useProductos(sucursalId) {
       .sort((a, b) => a.modelo.localeCompare(b.modelo));
   }, [productos]);
 
-  return { grupos, loading, errorMsg };
+  return { grupos, loading, errorMsg, listo: Boolean(sucursalId) && cargadoId === sucursalId };
 }

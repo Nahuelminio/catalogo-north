@@ -17,6 +17,12 @@ export const SUCURSALES_OCULTAS = ["4", "13"];
 // (después se recuerda la que eligió). 7 = North Central, la de más variedad.
 export const SUCURSAL_INICIAL = "7";
 
+// Nombre que se muestra en el catálogo cuando no coincide con el apodo
+// cargado en el sistema de stock (id → nombre).
+export const SUCURSAL_NOMBRES = {
+  "3": "North Punto #2", // en el sistema tiene el apodo "North Shop"
+};
+
 // Links de WhatsApp por sucursal — número directo con mensaje pre-llenado.
 // Formato: wa.me/NÚMERO (solo dígitos, con código de país).
 export const SUCURSAL_WA_LINKS = {
@@ -36,6 +42,7 @@ export const SUCURSAL_WA_LINKS = {
   "14": "https://wa.me/5493764103171",  // North Punto #9 (Chacabuco 5742)
   "15": "https://wa.me/5493764637342",  // Matti Segovia Barber
   "16": "https://wa.me/5493764905547",  // Weekend Bebidas
+  "17": "https://wa.me/5493765482067",  // Itaembe Guazú Punto 2
   "18": "https://wa.me/5493764154667",  // Itaembe Mini
 };
 
@@ -55,6 +62,16 @@ export const SUCURSAL_COORDS = {
   "7":  { lat: -27.3617, lng: -55.9050 }, // North Central: Brasil 2951, entre Av. Lavalle y Derqui
   "16": { lat: -27.3693, lng: -55.8960 }, // Weekend Bebidas: San Lorenzo 2079 (Google Maps)
   "14": { lat: -27.3838, lng: -55.9345 }, // North Punto #9: Av. Chacabuco 5742
-  "3":  { lat: -27.3784, lng: -55.9221 }, // North Shop: Av. Almirante Brown y Las Heras
+  "3":  { lat: -27.3784, lng: -55.9221 }, // North Punto #2 (apodo "North Shop"): Av. Almirante Brown y Las Heras
   "15": { lat: -27.3584, lng: -55.9191 }, // Matti Segovia Barber: Av. Urquiza y Av. Las Heras
+};
+
+// Encabezado de la fila de promos. Cambiá el texto según la temporada
+// (o poné titulo: "Promos" y emoji: "" cuando no haya una fecha especial).
+export const PROMOS_BANNER = {
+  emoji: "🎄",
+  // Foto que asoma a la derecha (en public/). Vacío = sin foto, solo el emoji.
+  imagen: "/img/promos/papa-noel.webp",
+  titulo: "Promos de Navidad",
+  sub: "Combos especiales para estas fiestas",
 };

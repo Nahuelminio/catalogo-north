@@ -1,4 +1,4 @@
-import React, { useId, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
@@ -10,6 +10,8 @@ import {
   getCanonical,
   getModelDesc,
   isAccesorioModelo,
+  coincideTexto,
+  terminosBusqueda,
   toSlug,
 } from "../utils/model";
 
@@ -37,6 +39,10 @@ ModelCard.propTypes = {
   /** Otras sucursales donde hay este modelo: [{ id, nombre, km? }]. */
   tambienEn: PropTypes.array,
   onIrA: PropTypes.func,
+  /** Arranca abierta (al volver de la ficha de este modelo). */
+  abiertaInicial: PropTypes.bool,
+  /** Se avisa antes de ir a la ficha, para poder volver a esta tarjeta. */
+  onVerFicha: PropTypes.func,
 };
 
 export const claveGusto = (modelo, gusto) => `${modelo}|${gusto}`;
@@ -59,9 +65,11 @@ function ModelCard({
   onToggleGusto,
   tambienEn = [],
   onIrA,
+  abiertaInicial = false,
+  onVerFicha,
 }) {
   const { modelo, puffs, ml, gustos } = grupo;
-  const [abiertaPorToque, setAbiertaPorToque] = useState(false);
+  const [abiertaPorToque, setAbiertaPorToque] = useState(abiertaInicial);
   const abierta = forzarAbierta || abiertaPorToque;
   const bodyId = useId();
 
@@ -92,13 +100,15 @@ function ModelCard({
   const slug = toSlug(canonical);
   const cantidad = gustos.length;
 
-  const coincide = (g) => Boolean(resaltar) && g.gusto.toLowerCase().includes(resaltar);
+  const terminos = useMemo(() => terminosBusqueda(resaltar), [resaltar]);
+  const coincide = (g) => coincideTexto(g.gusto, terminos);
   const gustosOrdenados = resaltar
     ? [...gustos.filter(coincide), ...gustos.filter((g) => !coincide(g))]
     : gustos;
 
   return (
     <motion.article
+      data-modelo={modelo}
       className={`group-card is-compact${cardMods}${abierta ? " is-open" : ""}`}
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
@@ -197,6 +207,7 @@ function ModelCard({
                   sucursalPhone,
                 }}
                 className="mc-detail-link"
+                onClick={() => onVerFicha?.(modelo)}
               >
                 Ver ficha del modelo
                 <ArrowRight size={15} aria-hidden="true" />

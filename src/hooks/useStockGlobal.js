@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
-import { splitModeloGusto } from "../utils/model";
+import { coincideTexto, splitModeloGusto, terminosBusqueda } from "../utils/model";
+
+// Último resultado, en memoria: al volver de una ficha ya está y no se vuelve
+// a consultar todo si tiene menos de 3 minutos
+let enMemoria = null;
+let fechaMemoria = 0;
+const VIGENCIA_MS = 3 * 60 * 1000;
 
 /** Clave de un modelo para cruzarlo entre sucursales (igual que useProductos). */
 export const claveModelo = (modelo = "") => modelo.toLowerCase().trim();
@@ -21,10 +27,11 @@ export const claveModelo = (modelo = "") => modelo.toLowerCase().trim();
  */
 export default function useStockGlobal(sucursales, activo = true) {
   // id de sucursal → [{ modelo, gusto }]
-  const [porSucursal, setPorSucursal] = useState(null);
+  const [porSucursal, setPorSucursal] = useState(() => enMemoria);
 
   useEffect(() => {
     if (!activo || !sucursales.length) return;
+    if (enMemoria && Date.now() - fechaMemoria < VIGENCIA_MS) return;
     const controller = new AbortController();
 
     const timer = setTimeout(() => {
@@ -44,9 +51,12 @@ export default function useStockGlobal(sucursales, activo = true) {
             .catch(() => [String(s.id), null])
         )
       ).then((pares) => {
-        if (!controller.signal.aborted) setPorSucursal(new Map(pares));
+        if (controller.signal.aborted) return;
+        enMemoria = new Map(pares);
+        fechaMemoria = Date.now();
+        setPorSucursal(enMemoria);
       });
-    }, 1500);
+    }, enMemoria ? 0 : 1500);
 
     return () => {
       clearTimeout(timer);
@@ -74,13 +84,13 @@ export default function useStockGlobal(sucursales, activo = true) {
 
     const buscar = (texto) => {
       const res = new Map();
-      const q = texto.trim().toLowerCase();
-      if (!q || !porSucursal) return res;
+      const terminos = terminosBusqueda(texto);
+      if (!terminos.length || !porSucursal) return res;
       for (const [id, items] of porSucursal) {
         if (!items) continue;
         const coinciden = new Set(
           items
-            .filter((i) => i.modelo.toLowerCase().includes(q) || i.gusto.toLowerCase().includes(q))
+            .filter((i) => coincideTexto(i.modelo, terminos) || coincideTexto(i.gusto, terminos))
             .map((i) => claveModelo(i.modelo))
         );
         if (coinciden.size) res.set(id, coinciden.size);

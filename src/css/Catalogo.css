@@ -1149,3 +1149,309 @@ body.con-pedido main.catalogo { padding-bottom: 96px; }
 @media (max-width: 380px) {
   .pedido-enviar { padding: 0 12px; font-size: 13.5px; }
 }
+
+/* ====== Banner de temporada (arriba) ======
+   Fondo oscuro como las tarjetas; el toque de temporada lo dan la foto y un
+   brillo rojo suave detrás. Es un link que baja a los combos. */
+.promos-banner {
+  position: relative;
+  display: block;
+  margin: 0 0 16px;
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(239, 68, 68, 0.24), transparent 55%),
+    #121214;
+  color: var(--ink);
+  text-decoration: none;
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.promos-banner:hover { border-color: rgba(255, 255, 255, 0.2); }
+.promos-banner:active { transform: scale(0.99); }
+.promos-banner:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.promos-banner.con-imagen { min-height: 128px; padding-right: 130px; }
+.promos-img {
+  position: absolute;
+  top: 0;
+  right: -10px;
+  height: 128px;
+  width: auto;
+  pointer-events: none;
+  /* la foto está cortada en el pecho: se desvanece en vez de cortar en seco */
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 98%);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 98%);
+}
+.promos-banner-txt { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
+.promos-kicker {
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.promos-banner-titulo { font-size: 22px; font-weight: 800; line-height: 1.15; }
+.promos-banner-sub { margin-top: 5px; font-size: 13px; color: var(--mut); }
+.promos-banner-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ====== Combos (debajo de las sucursales) ====== */
+.promos { margin: 0 0 16px; scroll-margin-top: 90px; }
+.promos-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.promos-head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.promos-head span { font-size: 12px; color: var(--mut); text-align: right; }
+.promos-lista {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  scroll-snap-type: x proximity;
+}
+.promos-lista::-webkit-scrollbar { display: none; }
+.promos-lista li { flex: 0 0 auto; scroll-snap-align: start; }
+
+@media (min-width: 640px) {
+  .promos-banner { padding: 22px; }
+  .promos-banner.con-imagen { min-height: 150px; padding-right: 190px; }
+  .promos-img { height: 150px; right: 16px; }
+  .promos-banner-titulo { font-size: 26px; }
+}
+@media (max-width: 480px) {
+  .promos-head { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .promos-head span { text-align: left; }
+}
+
+/* El banner ya no es un link: adentro un botón (texto) y, si en esta
+   sucursal no hay combos, la lista de sucursales que sí tienen */
+div.promos-banner { cursor: default; }
+div.promos-banner:active { transform: none; }
+.promos-banner-btn {
+  appearance: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.promos-banner-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.promos-chev { transition: transform 0.2s; }
+.promos-chev.is-up { transform: rotate(180deg); }
+.promos-elegir {
+  position: relative;
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.promos-banner.con-imagen .promos-elegir { margin-right: -114px; }
+.promos-elegir button {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 2px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.promos-elegir li:last-child button { border-bottom: 0; }
+.promos-elegir button:hover .promos-elegir-nombre { color: #fff; }
+.promos-elegir button svg { color: var(--mut); flex-shrink: 0; }
+.promos-elegir-nombre { flex: 1; font-size: 14.5px; font-weight: 600; }
+.promos-elegir-meta { font-size: 12.5px; color: var(--mut); white-space: nowrap; }
+@media (min-width: 640px) {
+  .promos-banner.con-imagen .promos-elegir { margin-right: -168px; }
+  .promos-elegir { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  .promos-elegir li:nth-last-child(2):nth-child(odd) button { border-bottom: 0; }
+}
+
+/* Cabeza del banner (texto + foto). El padding va acá y no en el banner,
+   así la foto toma el alto del texto y no crece cuando se abre la lista. */
+.promos-banner,
+.promos-banner.con-imagen { padding: 0; min-height: 0; }
+.promos-banner-cabeza { position: relative; padding: 16px; }
+.promos-banner.con-imagen .promos-banner-cabeza { min-height: 128px; padding-right: 130px; }
+.promos-elegir { margin: 0 16px 4px; }
+.promos-banner.con-imagen .promos-elegir { margin-right: 16px; }
+
+/* Celulares: Papá Noel ocupa todo el alto, pegado a los bordes de arriba,
+   abajo y derecha (antes tenía un tamaño fijo y se salía o tapaba el texto) */
+@media (max-width: 639px) {
+  .promos-banner.con-imagen .promos-banner-cabeza { min-height: 0; padding-right: 44%; }
+  .promos-img {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    height: 100%;
+    max-width: 46%;
+    object-fit: cover;
+    object-position: 35% top;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16%);
+    mask-image: linear-gradient(to right, transparent 0, #000 16%);
+  }
+}
+@media (max-width: 400px) {
+  .promos-banner-titulo { font-size: 19px; }
+  .promos-banner-sub { font-size: 12px; }
+}
+@media (min-width: 640px) {
+  .promos-banner-cabeza { padding: 22px; }
+  .promos-banner.con-imagen .promos-banner-cabeza { min-height: 150px; padding-right: 190px; }
+  .promos-elegir,
+  .promos-banner.con-imagen .promos-elegir { margin: 0 22px 6px; }
+}
+
+/* ====== Esqueleto de la página entera (primera carga) ====== */
+.pagina-cargando { padding-top: 0; }
+.sk-banner { height: 128px; border-radius: var(--radius); margin-bottom: 18px; }
+.sk-chips { display: flex; gap: 8px; margin-bottom: 18px; overflow: hidden; }
+.sk-chip { flex-shrink: 0; height: 44px; border-radius: 999px; }
+@media (min-width: 640px) { .sk-banner { height: 150px; } }
+
+/* Al volver de la ficha la tarjeta queda debajo del encabezado fijo */
+.mc-list [data-modelo] { scroll-margin-top: 84px; }
+
+/* Ficha del modelo: los gustos se suman al mismo pedido que el catálogo */
+.detail-flavors-hint { margin: -4px 0 12px; text-transform: none; letter-spacing: normal; font-size: 13px; font-weight: 500; }
+.flavor-link.is-elegido {
+  border-color: #25d366;
+  background: rgba(37, 211, 102, 0.16);
+  font-weight: 600;
+}
+body.con-pedido main.catalogo { padding-bottom: 96px; }
+
+/* ====== Tarjetas de combos ======
+   Foto de los modelos arriba (con brillo rojo detrás y la cantidad), y abajo
+   nombre, precio y un botón claro para sumarlo al pedido. */
+.promo {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  width: 176px;
+  height: 100%;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: #141416;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.promo:hover { border-color: rgba(255, 255, 255, 0.22); }
+.promo:active { transform: scale(0.98); }
+.promo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.promo-media {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 118px;
+  background:
+    radial-gradient(60% 70% at 50% 62%, rgba(239, 68, 68, 0.32), transparent 72%),
+    #1b1b1e;
+}
+.promo-cant {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 999px;
+  box-shadow: 0 4px 10px rgba(239, 68, 68, 0.35);
+}
+.promo-fotos { display: flex; align-items: flex-end; justify-content: center; height: 100%; padding-top: 10px; }
+.promo-foto { display: block; height: 100px; width: 100px; }
+.promo-fotos.is-doble .promo-foto { width: 74px; }
+.promo-fotos.is-doble .promo-foto:first-child { transform: rotate(-8deg) translateX(8px); }
+.promo-fotos.is-doble .promo-foto:last-child { transform: rotate(8deg) translateX(-8px); }
+.promo-foto .model-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: none;
+  border: 0;
+  aspect-ratio: auto;
+  padding: 0;
+}
+.promo-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55));
+}
+
+.promo-cuerpo { display: flex; flex-direction: column; flex: 1; gap: 2px; padding: 10px 12px 12px; }
+.promo-titulo { font-size: 14px; font-weight: 700; line-height: 1.25; }
+.promo-puffs { font-size: 11.5px; color: var(--mut); }
+.promo-precios { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.promo-precio { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.promo-cu { font-size: 11.5px; color: var(--mut); }
+.promo-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  margin-top: auto;
+  padding-top: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+.promo-precios { margin-bottom: 10px; }
+.promo:hover .promo-cta { background: rgba(255, 255, 255, 0.12); }
+.promo.is-elegida { border-color: rgba(37, 211, 102, 0.55); }
+.promo.is-elegida .promo-cta { background: #25d366; border-color: #25d366; color: #fff; }
+.promos-lista { align-items: stretch; padding-bottom: 2px; }
+@media (min-width: 640px) {
+  .promo { width: 196px; }
+  .promo-media { height: 132px; }
+  .promo-foto { height: 112px; width: 112px; }
+  .promo-fotos.is-doble .promo-foto { width: 84px; }
+}

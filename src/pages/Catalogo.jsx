@@ -4,10 +4,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import "../css/Catalogo.css";
 import "../css/Shishas.css";
 import ToolbarChips from "../components/ToolbarChips";
-import ModelCard from "../components/ModelCard";
+import ModelCard, { claveGusto } from "../components/ModelCard";
 import OtrasSucursales from "../components/OtrasSucursales";
 import FiltrosChips from "../components/FiltrosChips";
 import PedidoBarra from "../components/PedidoBarra";
+import PromosFila, { PromosBanner, clavePromo } from "../components/PromosFila";
+import usePromos, { formatoPrecio } from "../hooks/usePromos";
 import SkeletonCard from "../components/SkeletonCard";
 import SearchBar from "../components/SearchBar";
 import AvisoEventos from "../components/AvisoEventos";
@@ -15,15 +17,51 @@ import ProgressBar from "../components/ProgressBar";
 import useSucursales from "../hooks/useSucursales";
 import useProductos from "../hooks/useProductos";
 import useStockGlobal from "../hooks/useStockGlobal";
+import usePedido from "../hooks/usePedido";
 import { buildPedidoUrl } from "../api/client";
-import { categoriaGrupo } from "../utils/model";
+import { categoriaGrupo, coincideTexto, normalizar, terminosBusqueda } from "../utils/model";
 import useCercania, { distanciaKm } from "../hooks/useCercania";
 import CercaniaBoton from "../components/CercaniaBoton";
 import { SUCURSAL_COORDS } from "../config";
 
 const SKELETON_COUNT = 6;
-const fadeUp = { initial: { opacity: 0, y: -10 }, animate: { opacity: 1, y: 0 } };
 const fade   = { initial: { opacity: 0 }, animate: { opacity: 1 } };
+
+// Entrada de la página: todo aparece junto, una parte detrás de la otra
+const entrada = { oculto: {}, visible: { transition: { staggerChildren: 0.07 } } };
+const parte = {
+  oculto: { opacity: 0, y: 14 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.25, 0.1, 0.25, 1] } },
+};
+// Si el servidor tarda (Render dormido), no se deja la pantalla en espera
+const ESPERA_MAXIMA_MS = 6000;
+// La animación de entrada y el esqueleto son solo la primera vez: al volver
+// de la ficha de un modelo el catálogo aparece al instante
+let yaSeMostro = false;
+// Tarjeta a la que hay que volver después de ver la ficha de un modelo
+let volverPendiente = null;
+
+/** Esqueleto de toda la página mientras llegan el stock y las promos. */
+function PaginaCargando({ fija }) {
+  return (
+    <div className="container pagina-cargando" aria-busy="true" aria-label="Cargando catálogo">
+      <div className="sk sk-banner" />
+      <div className="sk" style={{ height: 34, width: "45%", marginBottom: 10 }} />
+      <div className="sk" style={{ height: 14, width: "70%", marginBottom: 20 }} />
+      {!fija && (
+        <div className="sk-chips">
+          {[96, 120, 88, 110].map((w, i) => (
+            <div key={i} className="sk sk-chip" style={{ width: w }} />
+          ))}
+        </div>
+      )}
+      <div className="sk" style={{ height: 46, borderRadius: 12, marginBottom: 16 }} />
+      {Array.from({ length: 4 }).map((_, i) => (
+        <SkeletonCard key={i} compact />
+      ))}
+    </div>
+  );
+}
 
 /**
  * @param {string} [fija] Slug o id de sucursal. Viene de /punto/:slug, el link
@@ -46,7 +84,7 @@ export default function Catalogo({ fija }) {
         ? `${sucursalName} — The North Shop`
         : "The North Shop — Catálogo de pods";
   }, [fija, sucursalName]);
-  const { grupos, loading, errorMsg } = useProductos(sucursalId);
+  const { grupos, loading, errorMsg, listo: productosListos } = useProductos(sucursalId);
   // Stock de todas las sucursales: apaga las vacías y dice dónde más hay algo.
   // En el link de un punto no se manda a otros locales: no hace falta.
   const stock = useStockGlobal(sucursales, !fija);
@@ -120,16 +158,19 @@ export default function Catalogo({ fija }) {
     if (filtro !== "todos" && grupos.length && !conteoCategorias.get(filtro)) setFiltro("todos");
   }, [conteoCategorias, filtro, grupos.length]);
 
-  const q = query.trim().toLowerCase();
+  // Sin tildes ni mayúsculas, y en español también: "sandía" encuentra
+  // "Watermelon ice"
+  const q = normalizar(query.trim());
+  const terminos = useMemo(() => terminosBusqueda(query), [query]);
   const filtered = useMemo(() => {
     return grupos.filter(
       (g) =>
         (filtro === "todos" || categoriaGrupo(g) === filtro) &&
         (!q ||
-          g.modelo.toLowerCase().includes(q) ||
-          g.gustos?.some((gust) => gust.gusto.toLowerCase().includes(q)))
+          coincideTexto(g.modelo, terminos) ||
+          g.gustos?.some((gust) => coincideTexto(gust.gusto, terminos)))
     );
-  }, [grupos, q, filtro]);
+  }, [grupos, q, terminos, filtro]);
 
   // Otras sucursales (ids) → [{ id, nombre, km }] sin la actual ni las
   // vacías, de la más cercana a la más lejana (o por nombre si no hay ubicación)
@@ -164,10 +205,29 @@ export default function Catalogo({ fija }) {
     [stock.listo, sucursales, sinStock, aSucursales]
   );
 
+  // ====== Volver de la ficha de un modelo ======
+  // Antes de ir a la ficha se anota la tarjeta; al volver arranca abierta y
+  // la página se ubica ahí, en vez de quedar arriba de todo
+  const [volverA] = useState(() => {
+    const v = volverPendiente;
+    // React puede montar el catálogo dos veces seguidas al volver: la marca
+    // sigue valiendo un momento después de usada, para las dos
+    if (!v || (v.usadaEn && Date.now() - v.usadaEn > 2000)) return null;
+    return v;
+  });
+  const anotarVolver = useCallback(
+    (modelo) => {
+      volverPendiente = { sucursalId: String(sucursalId), modelo, usadaEn: 0 };
+    },
+    [sucursalId]
+  );
+  const volverAca = (modelo) =>
+    Boolean(volverA) && volverA.modelo === modelo && volverA.sucursalId === String(sucursalId);
+  const yaVolvio = useRef(false);
+
   // ====== Pedido: varios gustos en un solo mensaje de WhatsApp ======
-  // Es por sucursal (cada una tiene su número), así que se vacía al cambiar
-  const [pedido, setPedido] = useState([]);
-  useEffect(() => { setPedido([]); }, [sucursalId]);
+  // Es por sucursal (cada una tiene su número) y queda guardado en el celular
+  const [pedido, setPedido] = usePedido(sucursalId);
 
   const elegidos = useMemo(() => new Set(pedido.map((i) => i.clave)), [pedido]);
 
@@ -177,13 +237,73 @@ export default function Catalogo({ fija }) {
         ? p.filter((i) => i.clave !== item.clave)
         : [...p, { ...item, cant: 1 }]
     );
+  }, [setPedido]);
+
+  const { promos, activas: promosActivas, conPromo, listo: promosListas } = usePromos(sucursalId);
+
+  // La primera vez la página se muestra entera de una vez (stock + promos),
+  // con una animación, en vez de ir apareciendo de a pedazos
+  const [paginaLista, setPaginaLista] = useState(yaSeMostro);
+  const animarEntrada = useRef(!yaSeMostro);
+  useEffect(() => {
+    if (paginaLista) yaSeMostro = true;
+  }, [paginaLista]);
+  const hayError = Boolean(noEncontrada || sucError || errorMsg);
+  useEffect(() => {
+    if ((productosListos && promosListas) || hayError) setPaginaLista(true);
+  }, [productosListos, promosListas, hayError]);
+  useEffect(() => {
+    const t = setTimeout(() => setPaginaLista(true), ESPERA_MAXIMA_MS);
+    return () => clearTimeout(t);
   }, []);
+
+  // Al volver de la ficha, ubicar la tarjeta del modelo que se estaba viendo
+  useEffect(() => {
+    if (yaVolvio.current || !volverA || !paginaLista || !grupos.length) return;
+    if (volverA.sucursalId !== String(sucursalId)) return;
+    yaVolvio.current = true;
+    if (volverPendiente && !volverPendiente.usadaEn) volverPendiente.usadaEn = Date.now();
+    const el = [...document.querySelectorAll(".mc-list [data-modelo]")].find(
+      (x) => x.dataset.modelo === volverA.modelo
+    );
+    if (el) requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
+  }, [volverA, paginaLista, grupos.length, sucursalId]);
+
+  // Si algo del pedido guardado ya no está (gusto sin stock o promo
+  // terminada), se saca para no pedir lo que no hay
+  useEffect(() => {
+    if (!productosListos || !promosListas || !pedido.length) return;
+    const hay = new Set();
+    for (const g of grupos) for (const gu of g.gustos || []) hay.add(claveGusto(g.modelo, gu.gusto));
+    for (const p of promos) hay.add(clavePromo(p.id));
+    if (pedido.some((i) => !hay.has(i.clave))) setPedido((p) => p.filter((i) => hay.has(i.clave)));
+  }, [productosListos, promosListas, grupos, promos, pedido, setPedido]);
+
+  // En una sucursal sin combos, el banner ofrece las que sí tienen
+  // (la más cercana primero). En el link de un punto no se manda a otro lado.
+  const otrasConPromo = useMemo(
+    () =>
+      fija
+        ? []
+        : aSucursales([...conPromo.keys()]).map((s) => ({ ...s, cant: conPromo.get(s.id) })),
+    [fija, conPromo, aSucursales]
+  );
+  const togglePromo = useCallback(
+    (p) =>
+      toggleGusto({
+        clave: clavePromo(p.id),
+        modelo: `Promo · ${formatoPrecio(p.precio)}`,
+        gusto: p.titulo,
+        linea: `Promo ${p.titulo} (${formatoPrecio(p.precio)})`,
+      }),
+    [toggleGusto]
+  );
 
   const cambiarCantidad = useCallback((clave, cant) => {
     setPedido((p) =>
       cant <= 0 ? p.filter((i) => i.clave !== clave) : p.map((i) => (i.clave === clave ? { ...i, cant } : i))
     );
-  }, []);
+  }, [setPedido]);
 
   const urlPedido = useMemo(
     () =>
@@ -200,24 +320,35 @@ export default function Catalogo({ fija }) {
 
   // Si lo que se buscó es un gusto, la tarjeta se abre sola para mostrarlo
   const coincideGusto = (g) =>
-    Boolean(q) && g.gustos?.some((gust) => gust.gusto.toLowerCase().includes(q));
+    Boolean(q) && g.gustos?.some((gust) => coincideTexto(gust.gusto, terminos));
 
   return (
     <main className="catalogo">
-      <ProgressBar loading={loading} />
-      <div className="container">
-        <motion.h1
-          className="page-title"
-          {...fadeUp}
-          transition={{ duration: 0.3, ease: "easeOut" }}
-        >
+      <ProgressBar loading={loading || !paginaLista} />
+      {!paginaLista ? (
+        <PaginaCargando fija={fija} />
+      ) : (
+      <motion.div
+        className="container"
+        variants={entrada}
+        initial={animarEntrada.current ? "oculto" : false}
+        animate="visible"
+      >
+        {/* Banner de temporada arriba de todo, en cualquier sucursal (en el
+            link de un punto, solo si ese punto tiene combos) */}
+        <motion.div variants={parte}>
+          <PromosBanner
+            promos={promosActivas}
+            enEsta={promos.length}
+            otras={otrasConPromo}
+            onElegir={fija ? undefined : irA}
+          />
+        </motion.div>
+
+        <motion.h1 className="page-title" variants={parte}>
           {fija ? sucursalName || "Catálogo" : "Catálogo"}
         </motion.h1>
-        <motion.p
-          className="page-sub"
-          {...fade}
-          transition={{ duration: 0.3, delay: 0.1 }}
-        >
+        <motion.p className="page-sub" variants={parte}>
           {fija
             ? "Lo que hay disponible en este punto ahora."
             : "Elegí la sucursal para ver disponibilidad por modelo."}
@@ -226,7 +357,7 @@ export default function Catalogo({ fija }) {
         {/* En el link de un punto no se ofrece cambiar de sucursal ni se
             mandan a otros lados: el QR está pegado en ese local. */}
         {!fija && (
-          <>
+          <motion.div variants={parte}>
             {/* Los días que estamos en una fiesta, arriba de todo */}
             <AvisoEventos />
 
@@ -243,7 +374,7 @@ export default function Catalogo({ fija }) {
               onSelect={setSucursalId}
               sinStock={sinStock}
             />
-          </>
+          </motion.div>
         )}
 
         {noEncontrada && (
@@ -251,16 +382,20 @@ export default function Catalogo({ fija }) {
         )}
 
         {sucursalId && !loading && grupos.length > 0 && (
-          <>
+          <motion.div variants={parte}>
+            {/* Combos de la sucursal elegida */}
+            {/* Mientras se busca no van: los resultados quedan más arriba */}
+            {!q && <PromosFila promos={promos} elegidos={elegidos} onToggle={togglePromo} />}
             <SearchBar value={query} onChange={setQuery} />
             <FiltrosChips conteo={conteoCategorias} valor={filtro} onCambiar={setFiltro} />
-          </>
+          </motion.div>
         )}
 
         {(sucError || errorMsg) && (
           <p className="msg">{sucError || errorMsg}</p>
         )}
 
+        <motion.div variants={parte}>
         <AnimatePresence mode="wait">
           {!sucursalId && fija ? (
             // Todavía resolviendo el punto, o no existe (el aviso va arriba)
@@ -355,12 +490,16 @@ export default function Catalogo({ fija }) {
                   onToggleGusto={toggleGusto}
                   tambienEn={fija ? undefined : aSucursales(stock.dondeModelo(g.modelo))}
                   onIrA={irA}
+                  abiertaInicial={volverAca(g.modelo)}
+                  onVerFicha={anotarVolver}
                 />
               ))}
             </motion.section>
           )}
         </AnimatePresence>
-      </div>
+        </motion.div>
+      </motion.div>
+      )}
 
       <PedidoBarra
         items={pedido}

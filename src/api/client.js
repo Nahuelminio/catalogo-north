@@ -71,6 +71,7 @@ function numeroSucursal(sucursalId, phone) {
  */
 export function buildPedidoUrl({ items, sucursal, sucursalId, phone }) {
   const lineas = items.map((i) => {
+    if (i.linea) return `• ${i.cant} x ${i.linea}`;
     const puffs = i.puffs ? ` ${i.puffs.toLocaleString("es-AR")} puffs` : "";
     return `• ${i.cant} x ${i.modelo}${puffs} - ${i.gusto}`;
   });

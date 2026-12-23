@@ -77,3 +77,74 @@ export const FILTROS = [
   { id: "liquido",   label: "Líquidos" },
   { id: "accesorio", label: "Accesorios" },
 ];
+
+/** Para comparar textos sin importar mayúsculas ni tildes: "Limón" → "limon". */
+export const normalizar = (s = "") =>
+  String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/**
+ * Los gustos están cargados en inglés ("Watermelon ice"). Así, buscar en
+ * español también los encuentra: "sandía" → watermelon, "frutilla" → strawberry.
+ * Claves sin tildes y en minúscula.
+ */
+const SINONIMOS = {
+  sandia: ["watermelon"],
+  frutilla: ["strawberry", "straw"],
+  fresa: ["strawberry", "straw"],
+  uva: ["grape"],
+  menta: ["mint", "menthol"],
+  mentol: ["menthol", "mint"],
+  hielo: ["ice", "icy", "frost", "frozen"],
+  helado: ["ice", "icy", "frozen"],
+  durazno: ["peach"],
+  melocoton: ["peach"],
+  anana: ["pineapple"],
+  pina: ["pineapple"],
+  manzana: ["apple"],
+  naranja: ["orange"],
+  limon: ["lemon", "lime"],
+  lima: ["lime"],
+  limonada: ["lemonade"],
+  arandano: ["blueberry"],
+  frambuesa: ["raspberry", "razz"],
+  mora: ["blackberry", "berry"],
+  cereza: ["cherry"],
+  maracuya: ["passion"],
+  coco: ["coconut"],
+  pomelo: ["grapefruit"],
+  guayaba: ["guava"],
+  pera: ["pear"],
+  melon: ["melon", "honeydew"],
+  chicle: ["bubblegum", "bubble", "gum", "bubbaloo", "bubaloo", "bubbalo"],
+  tabaco: ["tobacco"],
+  frutos: ["berry", "berries"],
+  frutal: ["fruit", "fruti", "frutti"],
+  fruta: ["fruit", "fruti", "frutti"],
+  pitaya: ["dragonfruit", "dragon"],
+  dragon: ["dragonfruit", "dragon"],
+  acido: ["sour"],
+  dulce: ["candy", "sweet", "taffy"],
+};
+
+/**
+ * Términos para buscar: lo escrito más sus equivalencias en inglés. Con 3
+ * letras ya alcanza ("fru" → frutilla y fruta).
+ */
+export function terminosBusqueda(texto = "") {
+  const q = normalizar(texto.trim());
+  if (!q) return [];
+  const terminos = new Set([q]);
+  if (q.length >= 3) {
+    for (const [es, en] of Object.entries(SINONIMOS)) {
+      if (es.startsWith(q) || q.startsWith(es)) en.forEach((t) => terminos.add(t));
+    }
+  }
+  return [...terminos];
+}
+
+/** ¿El texto coincide con alguno de los términos? */
+export const coincideTexto = (texto, terminos) => {
+  if (!terminos.length) return false;
+  const t = normalizar(texto);
+  return terminos.some((x) => t.includes(x));
+};
