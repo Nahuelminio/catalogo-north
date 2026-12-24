@@ -75,3 +75,14 @@ export const PROMOS_BANNER = {
   titulo: "Promos de Navidad",
   sub: "Combos especiales para estas fiestas",
 };
+
+// Regalo que viene con cada promo (aparece en la sección de promos y en el
+// mensaje de WhatsApp). Pasada la fecha "hasta" se oculta solo. null = sin regalo.
+export const REGALO_PROMOS = {
+  titulo: "Entrada de regalo para Misión Navidad",
+  sub: "Con cada promo · Fiesta 24/12",
+  etiqueta: "+ Entrada",
+  mensaje: "entrada de regalo para Misión Navidad",
+  imagen: "/img/promos/mision-navidad-mini.webp",
+  hasta: "2026-12-25T06:00:00-03:00",
+};

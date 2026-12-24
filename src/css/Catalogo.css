@@ -1455,3 +1455,56 @@ body.con-pedido main.catalogo { padding-bottom: 96px; }
   .promo-foto { height: 112px; width: 112px; }
   .promo-fotos.is-doble .promo-foto { width: 84px; }
 }
+
+/* ====== Regalo con las promos (entrada a la fiesta) ====== */
+.regalo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 8px 12px 8px 8px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background:
+    radial-gradient(80% 140% at 0% 50%, rgba(239, 68, 68, 0.28), transparent 70%),
+    #161618;
+  border: 1px dashed rgba(239, 68, 68, 0.55);
+  border-radius: 14px;
+}
+/* Entera (sin recortar) y más chica, para que se vea la camioneta completa */
+.regalo-img { flex: none; width: 64px; height: auto; aspect-ratio: 480 / 380; object-fit: contain; border-radius: 8px; }
+.regalo-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.regalo-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.regalo-txt strong { font-size: 14px; line-height: 1.25; }
+.regalo-sub { font-size: 12px; color: var(--mut); }
+@media (max-width: 400px) {
+  .regalo-img { width: 56px; }
+}
+.promo-regalo {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+

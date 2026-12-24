@@ -8,7 +8,7 @@ import ModelCard, { claveGusto } from "../components/ModelCard";
 import OtrasSucursales from "../components/OtrasSucursales";
 import FiltrosChips from "../components/FiltrosChips";
 import PedidoBarra from "../components/PedidoBarra";
-import PromosFila, { PromosBanner, clavePromo } from "../components/PromosFila";
+import PromosFila, { PromosBanner, clavePromo, regaloActivo } from "../components/PromosFila";
 import usePromos, { formatoPrecio } from "../hooks/usePromos";
 import SkeletonCard from "../components/SkeletonCard";
 import SearchBar from "../components/SearchBar";
@@ -294,7 +294,9 @@ export default function Catalogo({ fija }) {
         clave: clavePromo(p.id),
         modelo: `Promo · ${formatoPrecio(p.precio)}`,
         gusto: p.titulo,
-        linea: `Promo ${p.titulo} (${formatoPrecio(p.precio)})`,
+        linea:
+          `Promo ${p.titulo} (${formatoPrecio(p.precio)})` +
+          (regaloActivo() ? ` + ${regaloActivo().mensaje}` : ""),
       }),
     [toggleGusto]
   );

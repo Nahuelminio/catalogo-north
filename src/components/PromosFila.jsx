@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import { Check, ChevronDown, ChevronRight, Plus } from "lucide-react";
-import { PROMOS_BANNER } from "../config";
+import { Check, ChevronDown, ChevronRight, Plus, Ticket } from "lucide-react";
+import { PROMOS_BANNER, REGALO_PROMOS } from "../config";
 import ModelImage from "./ModelImage";
 import { fechaVence, formatoPrecio } from "../hooks/usePromos";
 import { formatoDistancia } from "../hooks/useCercania";
 
 export const clavePromo = (id) => `promo|${id}`;
+
+/** El regalo de las promos, si todavía vale (si no, null) */
+export const regaloActivo = () =>
+  REGALO_PROMOS && Date.now() < new Date(REGALO_PROMOS.hasta).getTime() ? REGALO_PROMOS : null;
 
 const primerVencimiento = (promos) => promos.map((p) => p.vence).filter(Boolean).sort()[0];
 
@@ -112,6 +116,7 @@ PromosFila.propTypes = {
 /** Combos de la sucursal; al tocar uno se suma al pedido de WhatsApp. */
 export default function PromosFila({ promos, elegidos, onToggle }) {
   if (!promos.length) return null;
+  const regalo = regaloActivo();
 
   return (
     <section className="promos" id="promos" aria-labelledby="promos-titulo">
@@ -119,6 +124,19 @@ export default function PromosFila({ promos, elegidos, onToggle }) {
         <h2 id="promos-titulo">Promos</h2>
         <span>Los gustos los elegís en el chat</span>
       </div>
+
+      {regalo && (
+        <div className="regalo">
+          {regalo.imagen && <img className="regalo-img" src={regalo.imagen} alt="" aria-hidden="true" />}
+          <span className="regalo-txt">
+            <span className="regalo-kicker">
+              <Ticket size={13} aria-hidden="true" /> Regalo
+            </span>
+            <strong>{regalo.titulo}</strong>
+            <span className="regalo-sub">{regalo.sub}</span>
+          </span>
+        </div>
+      )}
 
       <ul className="promos-lista">
         {promos.map((p) => {
@@ -142,6 +160,11 @@ export default function PromosFila({ promos, elegidos, onToggle }) {
               >
                 <span className="promo-media" aria-hidden="true">
                   {p.cantidad > 1 && <span className="promo-cant">{p.cantidad}x</span>}
+                  {regalo && (
+                    <span className="promo-regalo">
+                      <Ticket size={11} /> {regalo.etiqueta}
+                    </span>
+                  )}
                   <span className={`promo-fotos${modelos.length > 1 ? " is-doble" : ""}`}>
                     {modelos.slice(0, 2).map((m) => (
                       <span className="promo-foto" key={m}>
