@@ -41,7 +41,7 @@ export function PromosBanner({ promos, enEsta, otras = [], onElegir }) {
 
   if (!promos.length || (!enEsta && !hayOtras)) return null;
   const vence = primerVencimiento(promos);
-  const { imagen, emoji, titulo, sub } = PROMOS_BANNER;
+  const { imagen, emoji, titulo, sub, tema } = PROMOS_BANNER;
 
   const tocar = () => {
     if (enEsta) {
@@ -52,7 +52,11 @@ export function PromosBanner({ promos, enEsta, otras = [], onElegir }) {
   };
 
   return (
-    <div className={`promos-banner${imagen ? " con-imagen" : ""}${abierto ? " is-abierto" : ""}`}>
+    <div
+      className={`promos-banner${imagen ? " con-imagen" : ""}${abierto ? " is-abierto" : ""}${
+        tema ? ` tema-${tema}` : ""
+      }`}
+    >
       <div className="promos-banner-cabeza">
       {imagen && <img className="promos-img" src={imagen} alt="" aria-hidden="true" />}
       <button
@@ -147,7 +151,8 @@ export default function PromosFila({ promos, elegidos, onToggle }) {
           const puffs = (p.modelos || [])
             .map((m) => String(m.nombre).match(/([\d.]+)\s*puffs/i)?.[1])
             .find(Boolean);
-          const nombre = p.titulo.replace(/^\d+\s*x?\s+/i, "");
+          // "1 Dinner Lady Luma 40K + 1 Elfbar BC15000" → sin los "1" sueltos
+          const nombre = p.titulo.replace(/^\d+\s*x?\s+/i, "").replace(/\+\s*1\s+/g, "+ ");
           return (
             <li key={p.id}>
               <button
@@ -179,7 +184,10 @@ export default function PromosFila({ promos, elegidos, onToggle }) {
                   {puffs && <span className="promo-puffs">{puffs} puffs</span>}
                   <span className="promo-precios">
                     <span className="promo-precio">{formatoPrecio(p.precio)}</span>
-                    {p.cantidad > 1 && (
+                    {/* Sin precio por unidad en los combos mixtos ("1 Luma +
+                        1 Elfbar"): cada modelo vale distinto. En el de Dojo
+                        los dos modelos son opciones del mismo precio. */}
+                    {p.cantidad > 1 && !/\s\+\s/.test(p.titulo) && (
                       <span className="promo-cu">{formatoPrecio(p.precio / p.cantidad)} c/u</span>
                     )}
                   </span>

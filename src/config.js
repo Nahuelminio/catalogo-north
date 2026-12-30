@@ -69,11 +69,14 @@ export const SUCURSAL_COORDS = {
 // Encabezado de la fila de promos. Cambiá el texto según la temporada
 // (o poné titulo: "Promos" y emoji: "" cuando no haya una fecha especial).
 export const PROMOS_BANNER = {
-  emoji: "🎄",
+  emoji: "🥂",
   // Foto que asoma a la derecha (en public/). Vacío = sin foto, solo el emoji.
-  imagen: "/img/promos/papa-noel.webp",
-  titulo: "Promos de Navidad",
-  sub: "Combos especiales para estas fiestas",
+  // La de Navidad era "/img/promos/papa-noel.webp".
+  imagen: "/img/promos/anio-nuevo.webp",
+  // "dorado" = bordes y textos dorados (fin de año). Vacío = rojo de siempre.
+  tema: "dorado",
+  titulo: "Promos de Fin de Año",
+  sub: "Combos especiales para cerrar el año",
 };
 
 // Regalo que viene con cada promo (aparece en la sección de promos y en el
