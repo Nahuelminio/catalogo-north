@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { Check, ChevronDown, ChevronRight, Plus, Ticket } from "lucide-react";
 import { PROMOS_BANNER, REGALO_PROMOS } from "../config";
 import ModelImage from "./ModelImage";
+import { splitModeloGusto } from "../utils/model";
 import { fechaVence, formatoPrecio } from "../hooks/usePromos";
 import { formatoDistancia } from "../hooks/useCercania";
 
@@ -142,7 +143,7 @@ export default function PromosFila({ promos, elegidos, onToggle }) {
         {promos.map((p) => {
           const elegida = elegidos.has(clavePromo(p.id));
           // "Vaporesso Dojo Sphere S - 40.000 puffs" → modelo y puffs, para la foto
-          const modelos = (p.modelos || []).map((m) => String(m.nombre).split(" - ")[0].trim());
+          const modelos = (p.modelos || []).map((m) => splitModeloGusto(m.nombre).modelo);
           const puffs = (p.modelos || [])
             .map((m) => String(m.nombre).match(/([\d.]+)\s*puffs/i)?.[1])
             .find(Boolean);

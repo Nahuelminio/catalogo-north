@@ -25,13 +25,30 @@ export function getModelDesc(name = "") {
   return MODEL_DESCRIPTIONS?.[canonical] || null;
 }
 
+// Nombre con el que se muestra un modelo cuando en el sistema está cargado
+// distinto (clave en minúsculas). La foto sale de este nombre.
+const NOMBRES_MODELO = {
+  "dinner lady": "Dinner Lady 50K",
+};
+
+const esPuffs = (x) => /\d\s*(puffs?|k)\b/i.test(x);
+
+/**
+ * "Elfbar BC15000 - 15.000 puffs - Sakura grape" → modelo + gusto (el último
+ * tramo). Los de doble gusto vienen con dos tramos después de los puffs
+ * ("Dinner Lady - 50.000 puffs - Berry candy - Blue gummy ice"): van los dos
+ * juntos, "Berry candy / Blue gummy ice".
+ */
 export function splitModeloGusto(nombre = "") {
   const parts = String(nombre)
     .split(" - ")
     .map((x) => x.trim())
     .filter(Boolean);
-  if (parts.length <= 1) return { modelo: parts[0] || "", gusto: "" };
-  return { modelo: parts[0], gusto: parts[parts.length - 1] };
+  const modelo = NOMBRES_MODELO[normKey(parts[0] || "")] || parts[0] || "";
+  if (parts.length <= 1) return { modelo, gusto: "" };
+  const doble = parts.length === 4 && esPuffs(parts[1]);
+  const gusto = doble ? `${parts[2]} / ${parts[3]}` : parts[parts.length - 1];
+  return { modelo, gusto };
 }
 
 export function extractPuffs(str = "") {

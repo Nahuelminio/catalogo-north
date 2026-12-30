@@ -68,8 +68,7 @@ export default function ModelDetalle() {
       .then((r) => {
         const arr = Array.isArray(r.data) ? r.data : [];
         const items = arr.filter((p) => {
-          const parts = String(p?.nombre || "").split(" - ");
-          const mdl = parts[0]?.trim() ?? "";
+          const mdl = splitModeloGusto(p?.nombre).modelo;
           return getCanonical(mdl) === canonical;
         });
 
